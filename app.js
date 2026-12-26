@@ -51,7 +51,7 @@ function home(items) {
   const inn = items.filter(have), way = items.filter(i => i.coming > 0), n = Object.fromEntries(Object.keys(LOCS).map(k => [k, inn.filter(i => i.loc === k).length]));
   const soon = inn.filter(i => i.exp && daysTo(i.exp) < 4).sort((a, b) => a.exp.localeCompare(b.exp));
   return scene(n) + (items.length ? '' : '<p class="lead">Nothing in here yet. Scan a barcode, paste a grocery order, or tap the plus button.</p>')
-    + `<div id="quick">${items.length ? '<button class="soft" data-do="list">See it as a list</button>' : ''}${orderBtn}${inn.length ? '<button class="soft" data-do="recipes">Copy list for recipes</button>' : ''}</div>`
+    + `<div id="quick">${items.length ? '<button class="soft" data-do="list">See it as a list</button>' : ''}${orderBtn}<button class="soft" data-do="recipes">Copy list for recipes</button></div>`
     + (way.length ? '<button class="wide away" data-do="allcame">Order’s here, put it all away</button>' + group('On the way', way.sort(byName), wayRow) : '') + group('Use soon', soon, row);
 }
 function openView(items) {
@@ -254,7 +254,7 @@ function listText() {
   const line = i => { const n = have(i), more = [n > 1 && `have ${n}`, full(i) < 100 && `${n > 1 ? 'open one ' : ''}${full(i)}% full`, i.exp && useBy(i.exp).replace(/^./, c => c.toLowerCase())].filter(Boolean).join(', '); return '- ' + [i.name, i.brand !== i.name && i.brand, i.size].filter(Boolean).join(', ') + (more ? ` (${more})` : ''); };
   return places.map(k => [k, items.filter(i => (LOCS[i.loc] ? i.loc : 'pantry') === k)]).filter(([, l]) => l.length).map(([k, l]) => `${place(k).toUpperCase()}\n${l.map(line).join('\n')}`).join('\n\n');
 }
-const drawList = () => { $('r-list').value = listText() || 'Nothing here to copy yet.'; }, recipeText = () => [$('r-ask').value.trim(), listText()].filter(Boolean).join('\n\n');
+const drawList = () => { const t = listText(); $('r-list').value = t || 'Nothing here yet. Add some food first and it will show up in this box.'; $('r-copy').disabled = $('r-share').disabled = !t; }, recipeText = () => [$('r-ask').value.trim(), listText()].filter(Boolean).join('\n\n');
 function openRecipes() {
   $('r-ask').value = ls('stocked-ask') ?? ASK; $('r-liquor').checked = false; $('r-liquor-box').hidden = !S.all().some(i => have(i) && i.loc === 'liquor');
   $('r-err').textContent = ''; $('r-copy').textContent = 'Copy'; $('r-share').hidden = !navigator.share; drawList(); $('recipes').showModal(); document.activeElement?.blur();

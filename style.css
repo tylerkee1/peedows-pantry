@@ -70,3 +70,4 @@ nav{z-index:11;gap:6px;grid-template-columns:repeat(3,1fr);justify-items:stretch
 #d-liq-l{transform-origin:left}#d-liq-r{transform-origin:right}.go-liquor #d-liq-l,.go-liquor #d-liq-r{transform:scaleX(.1)}
 .liquor{--case:#1b5672;--in:linear-gradient(#144459,#0f3344);--edge:#2b6c88;--tag:#e6dfcf}
 #recipes .sheet>div:not(.actions){gap:0}#recipes .x{justify-self:start;padding:0}#recipes .actions{position:sticky;bottom:0;background:var(--bg);padding:8px 0}
+button:disabled{opacity:.45;cursor:default}
