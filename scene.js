@@ -9,7 +9,7 @@ const SCENE = `<svg viewBox="0 0 390 430" aria-hidden="true"><defs>
 <linearGradient id="hd"><stop offset="0" stop-color="#f1efeb"/><stop offset="1" stop-color="#aaa59d"/></linearGradient>
 <pattern id="ra" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#cfa468"/><path d="M0 1h5M1 0v5" stroke="#e6c48c" stroke-width="1.3"/><rect x="2.6" y="2.6" width="1.6" height="1.6" fill="#8a6234"/></pattern></defs>
 ${R(0, 0, 390, 372, '#ece3d2')}${R(0, 362, 390, 10, '#fbf7ee')}${R(0, 372, 390, 58, '#a37348')}<path d="M0 391h390M0 411h390M70 372v19M250 372v19M150 391v20M330 391v20M40 411v19M220 411v19" stroke="#835733" stroke-width="1.4"/>
-${R(8, 0, 188, 60, '#164a63')}${cup(12, 88)}${cup(104, 88)}${R(91, 18, 3.5, 24, '#d8aa4e', 2)}${R(109, 18, 3.5, 24, '#d8aa4e', 2)}
+${R(8, 0, 188, 60, '#164a63')}${R(12, 6, 180, 48, '#0f3344', 2)}${[[20, '#7a3b1d'], [36, '#cfe0df'], [52, '#b9772c'], [68, '#2f5b3a'], [112, '#5b1a26'], [128, '#d9b25a'], [144, '#2f5b3a'], [160, '#cfe0df'], [176, '#7a3b1d']].map(([x, c]) => R(x, 26, 10, 26, c, 2) + R(x + 3, 14, 4, 14, c, 1) + R(x, 35, 10, 9, '#fbf4e6')).join('')}<g class="door" id="d-liq-l">${cup(12, 88)}${R(91, 18, 3.5, 24, '#d8aa4e', 2)}</g><g class="door" id="d-liq-r">${cup(104, 88)}${R(109, 18, 3.5, 24, '#d8aa4e', 2)}</g>
 <ellipse cx="102" cy="386" rx="92" ry="6" fill="#0003"/>${R(18, 70, 168, 314, '#24262a', 4)}
 ${R(23, 75, 66, 292, '#cfe4f1')}<path d="M23 135h66M23 195h66M23 255h66M23 315h66" stroke="#8fb4cb" stroke-width="3"/>
 ${R(94, 75, 87, 292, '#fdfbf2')}<path d="M94 135h87M94 195h87M94 255h87" stroke="#b9cdd2" stroke-width="3"/>${R(98, 320, 79, 42, '#d9e8ea', 3)}
@@ -26,7 +26,8 @@ ${R(203, 356, 178, 6, '#e3c08d')}${R(199, 225, 186, 11, '#ecCd9f', 1)}${R(199, 2
 <path d="M217 200q-4 12 7 25h16q11-13 7-25q-15-7-30 0z" fill="#d0252d"/><path d="M216 201q16-16 32 0l-7 1-3 6-6-6-6 6-4-6z" fill="#58612c"/><path d="M232 194q-2-8 4-7" stroke="#58612c" stroke-width="3" fill="none"/><path d="M224 211v2M232 214v2M240 211v2M228 220v2M236 220v2" stroke="#ffd0b8" stroke-width="1.6"/>
 <ellipse cx="288" cy="222" rx="30" ry="5" fill="#1f7a43"/><ellipse cx="288" cy="220" rx="28" ry="3.6" fill="#efe9da"/>${R(268, 188, 11, 32, '#b9bcc0', 3)}${R(297, 188, 11, 32, '#8e9196', 3)}${R(279, 186, 18, 34, '#18191c', 2)}<path d="M277 192v-8q11-16 22 0v8z" fill="#c9ccd1"/><path d="M280 184q5-8 9-8" stroke="#fff" stroke-width="2" fill="none"/>${R(322, 199, 13, 26, '#1d1e21', 2)}${R(322, 196, 13, 6, '#b9bcc0', 2)}
 <path d="M352 202l-3-16M358 202v-20M364 202l5-15" stroke="#2f6137" stroke-width="2"/>${rose(348, 184)}${rose(358, 176)}${rose(369, 184)}${rose(355, 189)}${rose(364, 190)}<path d="M345 201h26q-3 4 1 9v15h-28v-15q4-5 1-9z" fill="#f1e8d7"/><path d="M366 201h5q-3 4 1 9v15h-7z" fill="#d4c6ac"/></svg>`;
-export const scene = n => `<div class="scene" id="scene">${SCENE}${Object.entries({ freezer: 'Freezer', fridge: 'Fridge', pantry: 'Pantry' }).map(([k, v]) => `<button class="open-${k}" data-open="${k}" aria-label="Open the ${k}, ${n[k]} ${n[k] === 1 ? 'item' : 'items'}"><span>${v}<b>${n[k]}</b></span></button>`).join('')}</div>`;
+export const place = k => k === 'liquor' ? 'liquor cabinet' : k;
+export const scene = n => `<div class="scene" id="scene">${SCENE}${Object.entries({ liquor: 'Liquor', freezer: 'Freezer', fridge: 'Fridge', pantry: 'Pantry' }).map(([k, v]) => `<button class="open-${k}" data-open="${k}" aria-label="Open the ${place(k)}, ${n[k]} ${n[k] === 1 ? 'item' : 'items'}"><span>${v}<b>${n[k]}</b></span></button>`).join('')}</div>`;
 
 export const safeImg = s => /^(https:\/\/images\.openfoodfacts\.org\/[\w./%-]+|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/.test(s || '') ? s : '';
 const HUES = ['#b9442f', '#1b5672', '#c08a45', '#5d7f5f', '#3d8291', '#c46a42'];
@@ -38,7 +39,7 @@ export function pic(i) {
 export const full = i => Math.min(100, Math.max(1, i.full || 100));
 export const bar = i => full(i) < 100 ? `<span class="fill" role="img" aria-label="${full(i)}% full"><i style="width:${full(i)}%"></i></span><span class="pct">${full(i)}%</span>` : '';
 export function inside(loc, items, warn) {
-  const cols = innerWidth > 640 ? 5 : 3, min = { fridge: 4, freezer: 4, pantry: 2 }[loc], n = Math.max(min, Math.ceil(items.length / cols));
+  const cols = innerWidth > 640 ? 5 : 3, min = { fridge: 4, freezer: 4, pantry: 2, liquor: 2 }[loc], n = Math.max(min, Math.ceil(items.length / cols));
   const cell = i => i ? `<button class="p" data-id="${esc(i.id)}" data-do="edit"><span class="pic">${pic(i)}${i.qty > 1 ? `<b class="n">×${i.qty}</b>` : ''}</span><span class="tag"><strong>${esc(i.name)}</strong>${warn(i)}<span class="lvl">${bar(i)}</span></span></button>` : '<div class="p"><span class="pic"></span><span class="tag"></span></div>';
   return `<div class="inside ${loc}" style="--c:${cols}">${Array.from({ length: n * cols }, (_, k) => cell(items[k])).join('')}</div>`;
 }

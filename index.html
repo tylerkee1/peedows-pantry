@@ -44,6 +44,13 @@
 <div id="order-check" hidden><div class="seg" role="group" aria-label="Where the order is"><button type="button" id="o-way" aria-pressed="true">On the way</button><button type="button" id="o-home" aria-pressed="false">Already home</button></div><div id="o-rows"></div></div>
 <p class="err" id="o-err" role="alert"></p><div class="actions"><button type="button" id="o-cancel">Cancel</button><button type="button" id="o-go" class="go">Read the list</button></div></div></dialog>
 
+<dialog id="recipes"><div class="sheet"><h2>Copy list for recipes</h2>
+<p class="note">Paste this into Claude or any AI chat to get ideas.</p>
+<div><label>What to ask<textarea id="r-ask" rows="6" maxlength="1000"></textarea></label><button type="button" id="r-reset" class="x">Use the original wording</button></div>
+<label class="check" id="r-liquor-box"><input id="r-liquor" type="checkbox"> Include the liquor cabinet</label>
+<label>What you have<textarea id="r-list" rows="9" readonly></textarea></label>
+<p class="err" id="r-err" role="alert"></p><div class="actions"><button type="button" id="r-close">Close</button><button type="button" id="r-share">Share</button><button type="button" id="r-copy" class="go">Copy</button></div></div></dialog>
+
 <dialog id="settings"><form method="dialog"><h2>Sharing</h2><p id="share-text"></p>
 <label>Your name<input id="s-name" maxlength="20" autocomplete="off" placeholder="Shown next to your changes"></label>
 <div id="joined" hidden><button type="button" id="copy-invite" class="wide">Copy invite link</button><p class="note">Anyone with this link can see and change your kitchen, so send it privately.</p></div>

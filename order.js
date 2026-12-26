@@ -5,6 +5,7 @@ const JUNK = /^(sub ?total|total|tax|taxes|tip|delivery|pickup|shipping|service 
 const NUMQ = /^(?:(?:qty|quantity|count)\s*:?\s*(\d{1,2})|(\d{1,2})\s*[x×]?|[x×]\s*(\d{1,2})|(\d{1,2})\s*[x×]\s*\$?[\d.,]+.*)$/i;
 export function guess(name) {
   const s = name.toLowerCase();
+  if (/\b(vodka|gin|tequila|mezcal|rum|bourbon|whiske?y|scotch|brandy|cognac|liqueur|vermouth|triple sec|cointreau|kahlua|baileys|aperol|campari|amaretto|schnapps|absinthe|bitters|sake|soju|wine|champagne|prosecco|cava|cabernet|merlot|pinot|chardonnay|sauvignon|riesling|zinfandel|malbec|moscato|sangria)\b/.test(s) && !/vinegar|sauce|ice cream|gelato|cake|vanilla|marinade|glaze|chips|jerky|chicken|salmon|pork|cheese|cookies?|glasses|cooking wine|gummies|raisin|extract|candy|chocolate/.test(s)) return 'liquor';
   if (/\bfrozen\b|ice cream|popsicle|gelato|sorbet|ice pops?|tater tots|pizza rolls|uncrustables|eggo|\bice\b/.test(s)) return 'freezer';
   if (/peanut butter|almond butter|nut butter|broth|stock\b|soup|canned|\bcans?\b|crackers?|macaroni|\bmac (?:&|and|n)|chips|cookies?|cereal|granola|\bbars?\b|powder|dried|\bmix\b|seasoning|noodles|pasta|rice|beans|flour|sugar|\boil\b|vinegar|coconut milk|evaporated|condensed|tuna|spice|coffee beans|syrup|candy|chocolate|paper|soap|detergent|foil|garlic powder|onion powder/.test(s) && !/chocolate milk|green beans/.test(s)) return 'pantry';
   if (/milk|cheese|yogurt|butter|cream|eggs?\b|chicken|beef|pork|turkey|bacon|sausage|ham\b|steak|salmon|shrimp|fish|deli|hummus|tofu|juice|lettuce|spinach|kale|salad|berries|strawberr|blueberr|raspberr|grapes|apples?\b|lemons?|limes?|oranges?|carrots?|celery|broccoli|cauliflower|peppers?\b|cucumber|zucchini|mushroom|cilantro|parsley|basil|herbs|green beans|asparagus|avocado|tomato(es)?\b(?! (sauce|paste))|salsa|kombucha|creamer|ranch|mayo|tortillas|dough|guacamole/.test(s)) return 'fridge';
@@ -14,7 +15,7 @@ export function parseOrder(text) {
   const out = []; let last = null, next = 0;
   for (let line of String(text).split(/\r?\n/)) {
     line = line.replace(/^[\s•*·\-–☐✓]+/, '').replace(/\s+/g, ' ').trim(); if (!line) continue;
-    let loc = ''; const at = line.match(/\s*\|\s*(fridge|freezer|pantry)\s*$/i); if (at) { loc = at[1].toLowerCase(); line = line.slice(0, at.index).trim(); }
+    let loc = ''; const at = line.match(/\s*\|\s*(fridge|freezer|pantry|liquor)\s*$/i); if (at) { loc = at[1].toLowerCase(); line = line.slice(0, at.index).trim(); }
     const q = line.match(NUMQ);
     if (q) { const n = +(q[1] || q[2] || q[3] || q[4]); if (n > 0) { if (last && !last.set) { last.qty = n; last.set = true; } else next = n; } continue; }
     if (JUNK.test(line)) continue;

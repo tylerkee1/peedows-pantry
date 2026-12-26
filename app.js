@@ -1,10 +1,10 @@
 import * as S from './store.js';
 import { openCamera, lookup, normal } from './barcode.js';
-import { esc, scene, inside, pic, bar, full, safeImg } from './scene.js';
+import { esc, scene, inside, place, pic, bar, full, safeImg } from './scene.js';
 import { parseOrder } from './order.js';
 import { basics, search } from './foods.js';
 const $ = id => document.getElementById(id);
-const LOCS = { fridge: 'Fridge', freezer: 'Freezer', pantry: 'Pantry' };
+const LOCS = { fridge: 'Fridge', freezer: 'Freezer', pantry: 'Pantry', liquor: 'Liquor' };
 const ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 let view = 'kitchen', where = 'all', state = 'local', mode = 'in', cam = null, edit = null;
 
@@ -45,18 +45,18 @@ function shopRow(i) {
 }
 const group = (h, l, r) => l.length ? `<h3>${h}<span>${l.length}</span></h3>${l.map(r).join('')}` : '';
 const warn = i => i.exp && daysTo(i.exp) < 4 ? `<span class="warn">${esc(useBy(i.exp))}</span>` : '';
-const wayRow = i => `<div class="it" data-id="${esc(i.id)}"><span class="th">${pic(i)}</span><button class="nm" data-do="edit"><strong>${esc(i.name)}</strong><small>${i.coming} on the way, ${esc(LOCS[i.loc] || 'Pantry').toLowerCase()}</small></button><button class="x" data-do="nocome">Didn't come</button><button class="soft" data-do="came">Put away</button></div>`;
+const wayRow = i => `<div class="it" data-id="${esc(i.id)}"><span class="th">${pic(i)}</span><button class="nm" data-do="edit"><strong>${esc(i.name)}</strong><small>${i.coming} on the way, ${esc(place(i.loc || 'pantry'))}</small></button><button class="x" data-do="nocome">Didn't come</button><button class="soft" data-do="came">Put away</button></div>`;
 const orderBtn = '<button class="soft" data-do="order">Add a grocery order</button>';
 function home(items) {
   const inn = items.filter(have), way = items.filter(i => i.coming > 0), n = Object.fromEntries(Object.keys(LOCS).map(k => [k, inn.filter(i => i.loc === k).length]));
   const soon = inn.filter(i => i.exp && daysTo(i.exp) < 4).sort((a, b) => a.exp.localeCompare(b.exp));
   return scene(n) + (items.length ? '' : '<p class="lead">Nothing in here yet. Scan a barcode, paste a grocery order, or tap the plus button.</p>')
-    + `<div id="quick">${items.length ? '<button class="soft" data-do="list">See it as a list</button>' : ''}${orderBtn}</div>`
+    + `<div id="quick">${items.length ? '<button class="soft" data-do="list">See it as a list</button>' : ''}${orderBtn}${inn.length ? '<button class="soft" data-do="recipes">Copy list for recipes</button>' : ''}</div>`
     + (way.length ? '<button class="wide away" data-do="allcame">Order’s here, put it all away</button>' + group('On the way', way.sort(byName), wayRow) : '') + group('Use soon', soon, row);
 }
 function openView(items) {
   const l = items.filter(i => i.loc === where).sort(byName), inn = l.filter(have);
-  return inside(where, inn, warn) + (inn.length ? '' : `<p class="lead">The ${where} is empty. Add something with the plus button.</p>`) + group('Out', l.filter(i => !have(i)), row);
+  return inside(where, inn, warn) + (inn.length ? '' : `<p class="lead">The ${place(where)} is empty. Add something with the plus button.</p>`) + group('Out', l.filter(i => !have(i)), row);
 }
 function kitchen(items) {
   const q = $('search').value.trim().toLowerCase();
@@ -78,7 +78,7 @@ function drawTabs() {
 function render() {
   const items = S.all(), n = items.filter(i => needs(i) && !i.cart).length;
   const list = view === 'list' || (view === 'kitchen' && $('search').value.trim());
-  $('title').textContent = { kitchen: "Peedow's Pantry", list: 'Everything', open: LOCS[where], shop: 'Shopping' }[view];
+  $('title').textContent = { kitchen: "Peedow's Pantry", list: 'Everything', open: where === 'liquor' ? 'Liquor cabinet' : LOCS[where], shop: 'Shopping' }[view];
   $('tools').hidden = view === 'shop' || view === 'open'; $('chips').hidden = !list; $('back').hidden = view === 'kitchen' || view === 'shop';
   drawTabs();
   $('badge').hidden = !n; $('badge').textContent = n; $('add').setAttribute('aria-label', view === 'shop' ? 'Add to the shopping list' : 'Add an item by hand');
@@ -94,6 +94,7 @@ $('main').onclick = e => {
   if (a === 'scan') return startScan();
   if (a === 'list') return go('list', 'all');
   if (a === 'order') return openOrder();
+  if (a === 'recipes') return openRecipes();
   if (a === 'find') return openFind($('search').value.trim());
   if (a === 'allcame') { const u = S.all().filter(i => i.coming > 0).map(i => addStock(i, i.coming)); return toast(`Put away ${u.length}`, () => u.forEach(f => f())); }
   if (a === 'away') { const u = S.all().filter(i => needs(i) && i.cart).map(i => addStock(i)); return toast(`Put away ${u.length}`, () => u.forEach(f => f())); }
@@ -116,7 +117,7 @@ $('scan').onclick = () => { if ($('scanner').hidden) startScan(); };
 let hits = [], findT, findAc;
 const here = () => view === 'open' || (view === 'list' && where !== 'all') ? where : '';
 function openFind(q = '') {
-  $('find-title').textContent = view === 'shop' ? 'Add to the shopping list' : here() ? `Add to the ${here()}` : 'Add food';
+  $('find-title').textContent = view === 'shop' ? 'Add to the shopping list' : here() ? `Add to the ${place(here())}` : 'Add food';
   $('find-q').value = q; $('find').showModal(); $('find-q').focus(); find();
 }
 function drawFind(base, online) {
@@ -126,7 +127,7 @@ function drawFind(base, online) {
 }
 function find() {
   clearTimeout(findT); findAc?.abort(); const q = $('find-q').value.trim(), b = basics(q), msg = m => { $('find-msg').textContent = m; };
-  drawFind(b, []); if (q.length < 3) return msg(q ? 'Keep typing to search brands.' : 'Try “ranch” or “Cheerios”.');
+  drawFind(b, []); if (q.length < 3) return msg(q ? 'Keep typing to search brands.' : here() === 'liquor' ? 'Try “bourbon” or “red wine”.' : 'Try “ranch” or “Cheerios”.');
   msg('Searching brands'); const a = findAc = new AbortController();
   findT = setTimeout(async () => {
     try { const r = await search(q, a.signal); if (a.signal.aborted) return; drawFind(b, r); msg(r.length ? 'Product names and photos come from Open Food Facts.' : b.length ? 'No brands found.' : 'Nothing found. You can type it in yourself.'); }
@@ -220,7 +221,7 @@ async function onCode(code) {
   beep(); busy = true; cam?.pause(true); const my = session; say('Looking it up');
   const p = await lookup(code); busy = false;
   if (my !== session) return;
-  openItem({ name: p.name, brand: p.brand, size: p.size, img: p.img, loc: p.loc || 'pantry', qty: 1, codes: [code] }, p.found ? 'Check the name, then save. Next time it adds in one scan.' : p.error ? "Couldn't look this one up right now. Name it once and it's remembered." : "This barcode isn't in the product database. Name it once and it's remembered.");
+  openItem({ name: p.name, brand: p.brand, size: p.size, img: p.img, loc: here() === 'liquor' ? 'liquor' : (p.found && p.loc) || here() || 'pantry', qty: 1, codes: [code] }, p.found ? 'Check the name, then save. Next time it adds in one scan.' : p.error ? "Couldn't look this one up right now. Name it once and it's remembered." : "This barcode isn't in the product database. Name it once and it's remembered.");
 }
 $('typed').onsubmit = e => { e.preventDefault(); const c = normal($('typed-code').value); if (!c) return say("That number doesn't check out. Try all the digits under the barcode."); $('typed-code').value = ''; $('typed-code').blur(); onCode(c); };
 
@@ -245,6 +246,27 @@ $('o-go').onclick = () => {
   }
   $('o-text').value = ''; $('order').close(); go('kitchen', 'all'); toast(`${undo.length} added${way ? ' as on the way' : ''}`, () => undo.reverse().forEach(f => f()));
 };
+
+// ---- copy the list for an AI chat ----
+const ASK = 'Here is what I have at home. What can I make with it? Suggest 5 recipes, use up anything that is about to go bad first, and tell me if a recipe needs something I don\'t have.';
+function listText() {
+  const items = S.all().filter(have).sort(byName), places = Object.keys(LOCS).filter(k => k !== 'liquor' || $('r-liquor').checked);
+  const line = i => { const n = have(i), more = [n > 1 && `have ${n}`, full(i) < 100 && `${n > 1 ? 'open one ' : ''}${full(i)}% full`, i.exp && useBy(i.exp).replace(/^./, c => c.toLowerCase())].filter(Boolean).join(', '); return '- ' + [i.name, i.brand !== i.name && i.brand, i.size].filter(Boolean).join(', ') + (more ? ` (${more})` : ''); };
+  return places.map(k => [k, items.filter(i => (LOCS[i.loc] ? i.loc : 'pantry') === k)]).filter(([, l]) => l.length).map(([k, l]) => `${place(k).toUpperCase()}\n${l.map(line).join('\n')}`).join('\n\n');
+}
+const drawList = () => { $('r-list').value = listText() || 'Nothing here to copy yet.'; }, recipeText = () => [$('r-ask').value.trim(), listText()].filter(Boolean).join('\n\n');
+function openRecipes() {
+  $('r-ask').value = ls('stocked-ask') ?? ASK; $('r-liquor').checked = false; $('r-liquor-box').hidden = !S.all().some(i => have(i) && i.loc === 'liquor');
+  $('r-err').textContent = ''; $('r-copy').textContent = 'Copy'; $('r-share').hidden = !navigator.share; drawList(); $('recipes').showModal(); document.activeElement?.blur();
+}
+$('r-liquor').onchange = drawList; $('r-ask').oninput = () => ls('stocked-ask', $('r-ask').value);
+$('r-reset').onclick = () => { $('r-ask').value = ASK; ls('stocked-ask', ASK); };
+$('r-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(recipeText()); $('r-err').textContent = ''; $('r-copy').textContent = 'Copied'; setTimeout(() => $('r-copy').textContent = 'Copy', 2500); }
+  catch { $('r-list').value = recipeText(); $('r-list').focus(); $('r-list').select(); $('r-err').textContent = "Your phone didn't allow copying. The text is selected above, so copy it by hand."; }
+};
+$('r-share').onclick = () => navigator.share({ text: recipeText() }).catch(() => {});
+$('r-close').onclick = () => $('recipes').close();
 
 // ---- sharing ----
 const WORDS = { full: 'Storage full', local: 'Not shared', connecting: 'Connecting', synced: 'Shared', offline: 'Offline', denied: 'Wrong invite', error: 'Sync problem' };

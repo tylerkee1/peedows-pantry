@@ -49,6 +49,7 @@ export async function openCamera(video, onCode, onError) {
 }
 export function locFrom(c, name) { // Open Food Facts categories when it has them, otherwise the name
   if (!c) return guess(name);
+  if (/en:(wines|red-wines|white-wines|rose-wines|sparkling-wines|champagnes|spirits|hard-liquors|distilled-beverages|liqueurs|whisk(y|ies|ey|eys)|vodkas?|rums?|gins?|tequilas?|brandies|cognacs|vermouths)\b/.test(c) && !/vinegar|sauces/.test(c)) return 'liquor';
   return /frozen|ice-cream/.test(c) ? 'freezer'
     : /canned|uht|powder|dried|shelf-stable/.test(c) ? 'pantry'
     : /milks|yogurt|cheeses|butters|creams|eggs|meats|sausage|hams|fresh|refrigerated|tofu|hummus|juices|deli|salad-dressings/.test(c) && !/plant-based-milks|cookies|chocolate|nut-butters|peanut-butters|creamers/.test(c) ? 'fridge' : guess(name);
