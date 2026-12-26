@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Peedow's Pantry</title><meta name="robots" content="noindex">
+<meta name="description" content="A shared fridge and pantry list with a barcode scanner.">
+<meta name="theme-color" content="#ffd12e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Peedow's Pantry">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><div class="bar"><button id="back" hidden aria-label="Close the door and go back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="title">Peedow's Pantry</h1><button id="open-settings" class="pill"><i id="dot"></i><span id="status">Starting</span></button></div>
+<div id="tools"><input id="search" type="search" placeholder="Search the kitchen" aria-label="Search the kitchen" autocomplete="off"><div class="chips" id="chips" role="group" aria-label="Where"></div></div></header>
+<main id="main"></main>
+<nav><button id="tab-kitchen" aria-current="page"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM6 10h12M9 6v1.5M9 13v3"/></svg>Kitchen</button>
+<button id="scan" aria-label="Scan a barcode"><svg viewBox="0 0 24 24"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M10.5 8v8M13.5 8v8M17 8v8"/></svg>Scan</button>
+<button id="tab-shop"><svg viewBox="0 0 24 24"><path d="M4 9h16l-2 11H6zM8 9l4-6 4 6"/></svg>Shopping<b id="badge" hidden></b></button></nav>
+<button id="add" aria-label="Add an item by hand">+</button>
+<div id="toast" role="status" aria-live="polite"><span></span><button hidden>Undo</button></div>
+
+<section id="scanner" hidden aria-label="Barcode scanner"><video playsinline muted></video><div class="frame"></div>
+<div class="top"><div class="seg" role="group" aria-label="Scan mode"><button id="mode-in" aria-pressed="true">Adding</button><button id="mode-out" aria-pressed="false">Used up</button></div><button id="scan-done">Done</button></div>
+<div class="bottom"><p id="scan-msg" role="status" aria-live="polite"></p><div class="row"><form id="typed"><input id="typed-code" inputmode="numeric" placeholder="Or type the number" aria-label="Barcode number" autocomplete="off"><button>Go</button></form><button id="torch" hidden>Light</button></div></div></section>
+
+<dialog id="item"><form id="item-form"><h2 id="item-title">Add item</h2><p class="note" id="item-note"></p>
+<div class="photo"><span id="f-pic"></span><div><button type="button" id="pic-pick" class="soft">Add a photo</button><button type="button" id="pic-clear" class="x">Remove photo</button></div><input id="f-file" type="file" accept="image/*" hidden></div>
+<label id="same-box">Is this something already in the app?<select id="f-same"></select></label>
+<label>Name<input id="f-name" required maxlength="80" autocomplete="off" list="names"></label><datalist id="names"></datalist>
+<fieldset><legend>Where it lives</legend><div class="seg" id="f-loc"></div></fieldset>
+<div class="two"><div><span class="lab" id="qty-lab">How many</span><div class="step" role="group" aria-labelledby="qty-lab"><button type="button" id="q-less" aria-label="One less">−</button><output id="f-qty">1</output><button type="button" id="q-more" aria-label="One more">+</button></div></div>
+<label>Use by (optional)<input id="f-exp" type="date"></label></div>
+<label id="full-box"><span class="between"><span id="full-lab">How full is it?</span><output id="f-full-out">100%</output></span><input id="f-full" type="range" min="1" max="100" value="100"></label>
+<div class="two"><label>Brand<input id="f-brand" maxlength="60" autocomplete="off"></label><label>Size<input id="f-size" maxlength="40" autocomplete="off"></label></div>
+<label class="check"><input id="f-low" type="checkbox"> Running low, put it on the shopping list</label>
+<p class="by" id="item-by"></p>
+<div class="actions"><button type="button" id="item-delete" class="danger">Delete</button><button type="button" id="item-cancel">Cancel</button><button class="go" id="item-save">Save</button></div></form></dialog>
+
+<dialog id="order"><div class="sheet"><h2 id="order-title">Add a grocery order</h2>
+<div id="order-paste"><p class="note">Open your cart or order email, select all, copy, and paste it here. You check the list before anything is added.</p>
+<label>Your order<textarea id="o-text" rows="8" placeholder="Large eggs, 12 ct&#10;2 x Whole milk, 1 gal&#10;Frozen peas, 16 oz"></textarea></label></div>
+<div id="order-check" hidden><div class="seg" role="group" aria-label="Where the order is"><button type="button" id="o-way" aria-pressed="true">On the way</button><button type="button" id="o-home" aria-pressed="false">Already home</button></div><div id="o-rows"></div></div>
+<p class="err" id="o-err" role="alert"></p><div class="actions"><button type="button" id="o-cancel">Cancel</button><button type="button" id="o-go" class="go">Read the list</button></div></div></dialog>
+
+<dialog id="settings"><form method="dialog"><h2>Sharing</h2><p id="share-text"></p>
+<label>Your name<input id="s-name" maxlength="20" autocomplete="off" placeholder="Shown next to your changes"></label>
+<div id="joined" hidden><button type="button" id="copy-invite" class="wide">Copy invite link</button><p class="note">Anyone with this link can see and change your kitchen, so send it privately.</p></div>
+<label id="join-box" hidden>Join with an invite link<input id="s-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the link here"></label>
+<p class="err" id="s-err" role="alert"></p><p class="note">Product names come from Open Food Facts.</p>
+<div class="actions"><button type="button" id="s-save" class="go">Done</button></div></form></dialog>
+<script type="module" src="app.js"></script></body></html>
