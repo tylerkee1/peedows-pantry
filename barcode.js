@@ -1,4 +1,5 @@
 // Camera scanning and product lookup.
+import { guess } from './order.js';
 const LIB = 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.min.js';
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
 let det;
@@ -46,7 +47,13 @@ export async function openCamera(video, onCode, onError) {
   detector().then(x => { d = x; tick(); }).catch(e => { if (live) onError(e); });
   return { stop, pause: v => { paused = v; seen = Date.now(); }, torch: track.getCapabilities?.().torch ? on => track.applyConstraints({ advanced: [{ torch: on }] }) : null };
 }
-const title = s => s === s.toUpperCase() || s === s.toLowerCase() ? s.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()) : s;
+export function locFrom(c, name) { // Open Food Facts categories when it has them, otherwise the name
+  if (!c) return guess(name);
+  return /frozen|ice-cream/.test(c) ? 'freezer'
+    : /canned|uht|powder|dried|shelf-stable/.test(c) ? 'pantry'
+    : /milks|yogurt|cheeses|butters|creams|eggs|meats|sausage|hams|fresh|refrigerated|tofu|hummus|juices|deli|salad-dressings/.test(c) && !/plant-based-milks|cookies|chocolate|nut-butters|peanut-butters|creamers/.test(c) ? 'fridge' : guess(name);
+}
+export const title = s => s === s.toUpperCase() || s === s.toLowerCase() ? s.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()) : s;
 export async function lookup(code) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 7000);
   try {
@@ -54,10 +61,7 @@ export async function lookup(code) {
     if (r.status === 404) return { found: false };
     if (!r.ok) return { found: false, error: true };
     const p = (await r.json()).product; if (!p) return { found: false };
-    const name = title((p.product_name || p.product_name_en || '').trim()), c = (p.categories_tags || []).join(' ');
-    const loc = /frozen|ice-cream/.test(c) ? 'freezer'
-      : /canned|uht|powder|dried|shelf-stable/.test(c) ? 'pantry'
-      : /milks|yogurt|cheeses|butters|creams|eggs|meats|sausage|hams|fresh|refrigerated|tofu|hummus|juices|deli/.test(c) && !/plant-based-milks|cookies|chocolate|nut-butters|peanut-butters|creamers/.test(c) ? 'fridge' : 'pantry';
+    const name = title((p.product_name || p.product_name_en || '').trim()), loc = locFrom((p.categories_tags || []).join(' '), name);
     return { found: !!name, name, brand: (p.brands || '').split(',')[0].trim(), size: (p.quantity || '').trim(), img: p.image_front_small_url || '', loc };
   } catch { return { found: false, error: true }; } finally { clearTimeout(t); }
 }

@@ -2,6 +2,7 @@ import * as S from './store.js';
 import { openCamera, lookup, normal } from './barcode.js';
 import { esc, scene, inside, pic, bar, full, safeImg } from './scene.js';
 import { parseOrder } from './order.js';
+import { basics, search } from './foods.js';
 const $ = id => document.getElementById(id);
 const LOCS = { fridge: 'Fridge', freezer: 'Freezer', pantry: 'Pantry' };
 const ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
@@ -61,7 +62,7 @@ function kitchen(items) {
   const q = $('search').value.trim().toLowerCase();
   if (!items.length) return `<div class="empty"><h2>Nothing in here yet</h2><p>Scan the barcodes on what you have, or add things by hand with the plus button.</p><button class="go" data-do="scan">Scan the first item</button></div>`;
   const l = items.filter(i => (where === 'all' || i.loc === where) && (!q || `${i.name} ${i.brand || ''}`.toLowerCase().includes(q))).sort(byName);
-  if (!l.length) return `<div class="empty"><h2>${q ? 'No match' : 'Empty'}</h2><p>${q ? `Nothing called “${esc(q)}” in here.` : 'Nothing is kept here yet.'}</p></div>`;
+  if (!l.length) return `<div class="empty"><h2>${q ? 'No match' : 'Empty'}</h2><p>${q ? `Nothing called “${esc(q)}” in here.` : 'Nothing is kept here yet.'}</p>${q ? '<button class="go" data-do="find">Look it up to add it</button>' : ''}</div>`;
   const inn = l.filter(have), soon = q ? [] : inn.filter(i => i.exp && daysTo(i.exp) < 4).sort((a, b) => a.exp.localeCompare(b.exp)), rest = inn.filter(i => !soon.includes(i));
   return group('Use soon', soon, row) + Object.keys(LOCS).map(k => group(LOCS[k], rest.filter(i => i.loc === k), row)).join('') + group('Out', l.filter(i => !have(i)), row);
 }
@@ -70,17 +71,21 @@ function shopping(items) {
   return (l.length ? group('To buy', l.filter(i => !i.cart), shopRow) + group('In the cart', c, shopRow) + (c.length ? `<button class="wide away" data-do="away">Put ${c.length === 1 ? 'it' : `all ${c.length}`} away in the kitchen</button><p class="note">Or scan them in at home instead. Each scan adds one and clears it from here.</p>` : '')
     : `<div class="empty"><h2>Nothing to buy</h2><p>Things land here when they run out or you mark them running low.</p></div>`);
 }
+function drawTabs() {
+  const on = !$('scanner').hidden ? 'scan' : view === 'shop' ? 'tab-shop' : 'tab-kitchen';
+  for (const k of ['tab-kitchen', 'scan', 'tab-shop']) k === on ? $(k).setAttribute('aria-current', 'page') : $(k).removeAttribute('aria-current');
+}
 function render() {
   const items = S.all(), n = items.filter(i => needs(i) && !i.cart).length;
   const list = view === 'list' || (view === 'kitchen' && $('search').value.trim());
   $('title').textContent = { kitchen: "Peedow's Pantry", list: 'Everything', open: LOCS[where], shop: 'Shopping' }[view];
   $('tools').hidden = view === 'shop' || view === 'open'; $('chips').hidden = !list; $('back').hidden = view === 'kitchen' || view === 'shop';
-  for (const k of ['kitchen', 'shop']) (k === 'shop') === (view === 'shop') ? $('tab-' + k).setAttribute('aria-current', 'page') : $('tab-' + k).removeAttribute('aria-current');
+  drawTabs();
   $('badge').hidden = !n; $('badge').textContent = n; $('add').setAttribute('aria-label', view === 'shop' ? 'Add to the shopping list' : 'Add an item by hand');
   $('chips').innerHTML = Object.entries({ all: 'All', ...LOCS }).map(([k, v]) => `<button data-loc="${k}" aria-pressed="${k === where}">${v}</button>`).join('');
   $('main').innerHTML = view === 'shop' ? shopping(items) : view === 'open' ? openView(items) : list ? kitchen(items) : home(items);
 }
-const go = (v, w) => { view = v; if (w) where = w; $('search').value = ''; render(); scrollTo(0, 0); };
+const go = (v, w) => { if (!$('scanner').hidden) stopScan(); view = v; if (w) where = w; $('search').value = ''; render(); scrollTo(0, 0); };
 let opening = 0;
 $('main').onclick = e => {
   const door = e.target.closest('[data-open]');
@@ -89,6 +94,7 @@ $('main').onclick = e => {
   if (a === 'scan') return startScan();
   if (a === 'list') return go('list', 'all');
   if (a === 'order') return openOrder();
+  if (a === 'find') return openFind($('search').value.trim());
   if (a === 'allcame') { const u = S.all().filter(i => i.coming > 0).map(i => addStock(i, i.coming)); return toast(`Put away ${u.length}`, () => u.forEach(f => f())); }
   if (a === 'away') { const u = S.all().filter(i => needs(i) && i.cart).map(i => addStock(i)); return toast(`Put away ${u.length}`, () => u.forEach(f => f())); }
   const i = S.one(b.closest('[data-id]').dataset.id); if (!i) return;
@@ -103,8 +109,39 @@ $('main').onclick = e => {
 $('chips').onclick = e => { const b = e.target.closest('button'); if (b) { where = b.dataset.loc; render(); } };
 $('search').oninput = render;
 $('tab-kitchen').onclick = $('back').onclick = () => go('kitchen', 'all'); $('tab-shop').onclick = () => go('shop');
-$('add').onclick = () => openItem({ name: view === 'shop' ? '' : $('search').value.trim(), qty: view === 'shop' ? 0 : 1, loc: where === 'all' ? 'pantry' : where });
-$('scan').onclick = () => startScan();
+$('add').onclick = () => openFind(view === 'shop' ? '' : $('search').value.trim());
+$('scan').onclick = () => { if ($('scanner').hidden) startScan(); };
+
+// ---- look up a food by name ----
+let hits = [], findT, findAc;
+const here = () => view === 'open' || (view === 'list' && where !== 'all') ? where : '';
+function openFind(q = '') {
+  $('find-title').textContent = view === 'shop' ? 'Add to the shopping list' : here() ? `Add to the ${here()}` : 'Add food';
+  $('find-q').value = q; $('find').showModal(); $('find-q').focus(); find();
+}
+function drawFind(base, online) {
+  hits = [...base, ...online];
+  const li = (f, k) => `<button type="button" class="hit-row" data-k="${k}"><span class="th">${pic(f)}</span><span><strong>${esc(f.name)}</strong><small>${[f.brand !== f.name && f.brand, f.size].filter(Boolean).map(esc).join(', ')}</small></span></button>`;
+  $('find-list').innerHTML = (base.length ? `<h3>Basics</h3>${base.map(li).join('')}` : '') + (online.length ? `<h3>Brands</h3>${online.map((f, k) => li(f, k + base.length)).join('')}` : '');
+}
+function find() {
+  clearTimeout(findT); findAc?.abort(); const q = $('find-q').value.trim(), b = basics(q), msg = m => { $('find-msg').textContent = m; };
+  drawFind(b, []); if (q.length < 3) return msg(q ? 'Keep typing to search brands.' : 'Try “ranch” or “Cheerios”.');
+  msg('Searching brands'); const a = findAc = new AbortController();
+  findT = setTimeout(async () => {
+    try { const r = await search(q, a.signal); if (a.signal.aborted) return; drawFind(b, r); msg(r.length ? 'Product names and photos come from Open Food Facts.' : b.length ? 'No brands found.' : 'Nothing found. You can type it in yourself.'); }
+    catch { if (!a.signal.aborted) msg("Couldn't search brands right now. Check your connection, or type it in yourself."); }
+  }, 400);
+}
+$('find-q').oninput = find; $('find-q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
+$('find').onclose = () => { if ($('find').open) return; clearTimeout(findT); findAc?.abort(); }; $('find-cancel').onclick = () => $('find').close();
+const start = f => { const want = view === 'shop', at = here(); $('find').close(); openItem({ qty: want ? 0 : 1, want, ...f, loc: at || f.loc || 'pantry' }); };
+$('find-hand').onclick = () => start({ name: $('find-q').value.trim() });
+$('find-list').onclick = e => {
+  const b = e.target.closest('[data-k]'); if (!b) return; const { score, code, ...f } = hits[b.dataset.k];
+  const mine = code && S.all().find(i => i.codes?.includes(code)); // already have this exact product
+  start(mine ? { ...f, name: mine.name, loc: mine.loc } : { ...f, ...(code ? { codes: [code] } : {}) });
+};
 
 // ---- add and edit ----
 let qty = 1, loc = 'pantry';
@@ -123,7 +160,7 @@ $('f-file').onchange = async e => {
 };
 $('f-name').oninput = () => { if (!safeImg(img)) drawPic(); };
 const words = s => new Set(String(s || '').toLowerCase().match(/[a-z]{3,}/g) || []);
-$('f-same').onchange = () => { const s = S.one($('f-same').value); if (s) { $('f-name').value = s.name; loc = s.loc; drawLoc(); if (have(s) && !(s.coming > 0) && !s.codes?.length) { qty = 0; drawQty(); $('item-note').textContent = `Your ${s.name} is already counted, so this only links the barcode and photo. Raise the number if this is another one.`; } } };
+$('f-same').onchange = () => { const s = S.one($('f-same').value); if (s) { $('f-name').value = s.name; loc = s.loc; drawLoc(); if (!edit.want && have(s) && !(s.coming > 0) && !s.codes?.length) { qty = 0; drawQty(); $('item-note').textContent = `Your ${s.name} is already counted, so this only links the barcode and photo. Raise the number if this is another one.`; } } };
 const drawQty = () => { $('f-qty').textContent = qty; $('full-box').hidden = !qty; $('full-lab').textContent = qty > 1 ? 'How full is the open one?' : 'How full is it?'; }, drawLoc = () => { $('f-loc').innerHTML = Object.entries(LOCS).map(([k, v]) => `<button type="button" data-loc="${k}" aria-pressed="${k === loc}">${v}</button>`).join(''); };
 $('f-loc').onclick = e => { const b = e.target.closest('button'); if (b) { loc = b.dataset.loc; drawLoc(); } };
 $('q-less').onclick = () => { qty = Math.max(0, qty - 1); drawQty(); }; $('q-more').onclick = () => { qty++; drawQty(); };
@@ -139,12 +176,12 @@ function openItem(i, note = '') {
 }
 $('item-form').onsubmit = e => {
   e.preventDefault(); const name = $('f-name').value.trim(); if (!name) return;
-  const f = { name, loc, brand: $('f-brand').value.trim(), size: $('f-size').value.trim(), exp: $('f-exp').value, low: $('f-low').checked, img: safeImg(img), full: qty ? +$('f-full').value : 100, by: me() }, codes = edit.codes || [];
+  const f = { name, loc, brand: $('f-brand').value.trim(), size: $('f-size').value.trim(), exp: $('f-exp').value, low: $('f-low').checked, img: safeImg(img), full: qty ? +$('f-full').value : 100, by: me() }, codes = edit.codes || [], want = edit.want || !codes.length;
   const same = !edit.id && ((!$('same-box').hidden && S.one($('f-same').value)) || S.all().find(x => x.name.toLowerCase() === name.toLowerCase()));
   if (edit.id) { const was = have(edit); S.patch(edit.id, { ...f, ...(qty !== was ? { qty: edit.qty < 0 ? qty : S.inc(qty - was), skip: false } : {}) }); }
   else if (same) { // same name: count it with what's there, and remember this barcode for it too
-    S.patch(same.id, { qty: same.qty < 0 ? qty : S.inc(qty), low: f.low || (codes.length ? !!same.low && !qty : !qty && have(same) > 0), skip: false, cart: false, by: me(), codes: [...new Set([...(same.codes || []), ...codes])], ...(f.exp ? { exp: f.exp } : {}), ...(f.img && !safeImg(same.img) ? { img: f.img } : {}), ...(have(same) ? {} : { full: f.full }), coming: Math.max(0, (same.coming || 0) - qty) });
-    toast(qty ? `Added to the ${same.name} you already had` : codes.length ? `Barcode linked to ${same.name}` : `${same.name} is on the shopping list`);
+    S.patch(same.id, { qty: same.qty < 0 ? qty : S.inc(qty), low: f.low || (!qty && (want ? have(same) > 0 : !!same.low)), skip: false, cart: false, by: me(), codes: [...new Set([...(same.codes || []), ...codes])], ...(f.exp ? { exp: f.exp } : {}), ...(f.img && !safeImg(same.img) ? { img: f.img } : {}), ...(have(same) ? {} : { full: f.full }), coming: Math.max(0, (same.coming || 0) - qty) });
+    toast(qty ? `Added to the ${same.name} you already had` : want ? `${same.name} is on the shopping list` : `Barcode linked to ${same.name}`);
   } else { S.add({ ...f, qty, codes, skip: false, cart: false, updated: Date.now() }); if (!qty) toast(`${name} is on the shopping list`); }
   if (cam) say(`${name} saved. Scan the next one.`); $('item').close();
 };
@@ -160,7 +197,7 @@ function beep(ok = true) {
 }
 let session = 0;
 async function startScan() {
-  const my = ++session; $('scanner').hidden = false; $('torch').hidden = true; say('Starting the camera');
+  const my = ++session; $('scanner').hidden = false; drawTabs(); $('torch').hidden = true; say('Starting the camera');
   try { ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); } catch {}
   try {
     if (!navigator.mediaDevices) throw new Error('none');
@@ -170,7 +207,7 @@ async function startScan() {
     if (c.torch) { let on = false; $('torch').hidden = false; $('torch').onclick = () => c.torch(on = !on).catch(() => {}); }
   } catch (e) { if (my === session) say(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this site in your phone settings, or type the number.' : 'No camera here. Type the number under the barcode.'); }
 }
-function stopScan() { session++; cam?.stop(); cam = null; $('scanner').hidden = true; }
+function stopScan() { session++; cam?.stop(); cam = null; $('scanner').hidden = true; drawTabs(); }
 $('scan-done').onclick = stopScan;
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('scanner').hidden && !$('item').open) stopScan(); });
 for (const m of ['in', 'out']) $('mode-' + m).onclick = () => { mode = m; $('mode-in').setAttribute('aria-pressed', m === 'in'); $('mode-out').setAttribute('aria-pressed', m === 'out'); say(hint()); };

@@ -3,13 +3,13 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCode
 const R = (x, y, w, h, f, r = 0, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${o}/>`;
 const mug = (x, y, c, h = 19) => `<path d="M${x + 1} ${y - h + 5}h-4q-3 0-3 4t3 5h4" fill="none" stroke="${c}" stroke-width="2.6"/>` + R(x, y - h, 17, h, c, 3) + R(x + 12, y - h, 5, h, '#0002', 2);
 const rose = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#c8232c"/><path d="M${x - 4} ${y}q4-6 8 0q-4 5-6 0" fill="none" stroke="#86101a" stroke-width="1.4"/>`;
-const cup = (x, w) => R(x, 6, w, 48, '#1f4b66', 2) + R(x + 7, 13, w - 14, 34, '#183d54', 1) + R(x + 9, 15, w - 18, 30, '#23536f', 1);
+const cup = (x, w) => R(x, 6, w, 48, '#1b5672', 2) + R(x + 7, 13, w - 14, 34, '#144459', 1) + R(x + 9, 15, w - 18, 30, '#22637f', 1);
 const SCENE = `<svg viewBox="0 0 390 430" aria-hidden="true"><defs>
 <linearGradient id="st" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#a3a19e"/><stop offset=".3" stop-color="#d3d0cb"/><stop offset=".52" stop-color="#96938f"/><stop offset="1" stop-color="#c9b79f"/></linearGradient>
 <linearGradient id="hd"><stop offset="0" stop-color="#f1efeb"/><stop offset="1" stop-color="#aaa59d"/></linearGradient>
 <pattern id="ra" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#cfa468"/><path d="M0 1h5M1 0v5" stroke="#e6c48c" stroke-width="1.3"/><rect x="2.6" y="2.6" width="1.6" height="1.6" fill="#8a6234"/></pattern></defs>
 ${R(0, 0, 390, 372, '#ece3d2')}${R(0, 362, 390, 10, '#fbf7ee')}${R(0, 372, 390, 58, '#a37348')}<path d="M0 391h390M0 411h390M70 372v19M250 372v19M150 391v20M330 391v20M40 411v19M220 411v19" stroke="#835733" stroke-width="1.4"/>
-${R(8, 0, 188, 60, '#1a4058')}${cup(12, 88)}${cup(104, 88)}${R(91, 18, 3.5, 24, '#d8aa4e', 2)}${R(109, 18, 3.5, 24, '#d8aa4e', 2)}
+${R(8, 0, 188, 60, '#164a63')}${cup(12, 88)}${cup(104, 88)}${R(91, 18, 3.5, 24, '#d8aa4e', 2)}${R(109, 18, 3.5, 24, '#d8aa4e', 2)}
 <ellipse cx="102" cy="386" rx="92" ry="6" fill="#0003"/>${R(18, 70, 168, 314, '#24262a', 4)}
 ${R(23, 75, 66, 292, '#cfe4f1')}<path d="M23 135h66M23 195h66M23 255h66M23 315h66" stroke="#8fb4cb" stroke-width="3"/>
 ${R(94, 75, 87, 292, '#fdfbf2')}<path d="M94 135h87M94 195h87M94 255h87" stroke="#b9cdd2" stroke-width="3"/>${R(98, 320, 79, 42, '#d9e8ea', 3)}
@@ -29,7 +29,7 @@ ${R(203, 356, 178, 6, '#e3c08d')}${R(199, 225, 186, 11, '#ecCd9f', 1)}${R(199, 2
 export const scene = n => `<div class="scene" id="scene">${SCENE}${Object.entries({ freezer: 'Freezer', fridge: 'Fridge', pantry: 'Pantry' }).map(([k, v]) => `<button class="open-${k}" data-open="${k}" aria-label="Open the ${k}, ${n[k]} ${n[k] === 1 ? 'item' : 'items'}"><span>${v}<b>${n[k]}</b></span></button>`).join('')}</div>`;
 
 export const safeImg = s => /^(https:\/\/images\.openfoodfacts\.org\/[\w./%-]+|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/.test(s || '') ? s : '';
-const HUES = ['#d0453b', '#2f6f95', '#d99a1f', '#4b7d4f', '#8a5a9c', '#c9653a'];
+const HUES = ['#b9442f', '#1b5672', '#c08a45', '#5d7f5f', '#3d8291', '#c46a42'];
 export function pic(i) {
   const s = safeImg(i.img); if (s) return `<img src="${esc(s)}" alt="" loading="lazy">`;
   let h = 0; for (const c of i.name || '?') h = (h * 31 + c.charCodeAt(0)) >>> 0;

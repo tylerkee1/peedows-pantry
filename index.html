@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Peedow's Pantry</title><meta name="robots" content="noindex">
 <meta name="description" content="A shared fridge and pantry list with a barcode scanner.">
-<meta name="theme-color" content="#ffd12e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Peedow's Pantry">
+<meta name="theme-color" content="#1b5672"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Peedow's Pantry">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css"></head><body>
@@ -32,6 +32,11 @@
 <label class="check"><input id="f-low" type="checkbox"> Running low, put it on the shopping list</label>
 <p class="by" id="item-by"></p>
 <div class="actions"><button type="button" id="item-delete" class="danger">Delete</button><button type="button" id="item-cancel">Cancel</button><button class="go" id="item-save">Save</button></div></form></dialog>
+
+<dialog id="find"><div class="sheet"><h2 id="find-title">Add food</h2>
+<input id="find-q" type="search" placeholder="Search foods and brands" aria-label="Search foods and brands" autocomplete="off" enterkeyhint="search">
+<div id="find-list"></div><p class="note" id="find-msg" role="status"></p>
+<div class="actions"><button type="button" id="find-hand">Type it in myself</button><button type="button" id="find-cancel">Cancel</button></div></div></dialog>
 
 <dialog id="order"><div class="sheet"><h2 id="order-title">Add a grocery order</h2>
 <div id="order-paste"><p class="note">Open your cart or order email, select all, copy, and paste it here. You check the list before anything is added.</p>
